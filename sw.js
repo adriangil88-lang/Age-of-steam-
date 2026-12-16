@@ -1,0 +1,5 @@
+const V='aos-v20261216200311';
+const FILES=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
+self.addEventListener('install',e=>{ self.skipWaiting(); e.waitUntil(caches.open(V).then(c=>c.addAll(FILES))); });
+self.addEventListener('activate',e=>{ e.waitUntil((async()=>{ const ks=await caches.keys(); const first=!ks.some(k=>k!==V); await Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k))); await self.clients.claim(); if(first){ for(const c of await self.clients.matchAll({includeUncontrolled:true})) c.postMessage({t:'ready'}); } })()); });
+self.addEventListener('fetch',e=>{ const r=e.request; if(r.method!=='GET') return; e.respondWith((async()=>{ const c=await caches.open(V); const hit=await c.match(r,{ignoreSearch:true}); if(hit) return hit; try{ const n=await fetch(r); if(n.ok&&new URL(r.url).origin===location.origin) c.put(r,n.clone()); return n; }catch(err){ if(r.mode==='navigate') return (await c.match('./index.html'))||Response.error(); return Response.error(); } })()); });
